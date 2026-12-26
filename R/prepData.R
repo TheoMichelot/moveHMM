@@ -127,20 +127,23 @@ prepData <- function(trackData, type=c('LL','UTM'), coordNames=c("x","y"), LLang
         colnames(covs) <- names(trackData)[covsCol]
 
         # account for missing values of the covariates
-        if(length(which(is.na(covs)))>0)
-            warning(paste("There are",length(which(is.na(covs))),
+        if(anyNA(covs)) {
+            warning(paste("There are",sum(is.na(covs)),
                           "missing covariate values.",
-                          "Each will be replaced by the closest available value."))
-        for(i in 1:length(covsCol)) {
-            if(length(which(is.na(covs[,i])))>0) { # if covariate i has missing values
-                if(is.na(covs[1,i])) { # if the first value of the covariate is missing
-                    k <- 1
-                    while(is.na(covs[k,i])) k <- k+1
-                    for(j in k:2) covs[j-1,i] <- covs[j,i]
-                }
-                for(j in 2:nrow(trackData)) {
-                    if(is.na(covs[j,i]))
-                        covs[j,i] <- covs[j-1,i]
+                          "They will be filled within each track."))
+            for(ind in split(seq_along(ID), ID)) {
+                for(i in seq_along(covs)) {
+                    missing <- is.na(covs[[i]][ind])
+                    if(!any(missing)) next
+                    known <- ind[!missing]
+                    if(length(known)==0)
+                        stop("No values for covariate ", names(covs)[i],
+                             " in track ", ID[ind[1]], ".")
+
+                    # Carry the previous value forward, using the first for leading gaps.
+                    gaps <- ind[missing]
+                    previous <- pmax(1L, findInterval(gaps, known))
+                    covs[[i]][gaps] <- covs[[i]][known[previous]]
                 }
             }
         }
