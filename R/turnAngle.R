@@ -28,7 +28,8 @@ turnAngle <- function(x,y,z,LLangle)
         return(NA)
 
     if(LLangle) {
-        angle <- (bearing(x,y)-bearing(y,z))/180*pi
+        # At y, the incoming heading is opposite the bearing back to x.
+        angle <- (bearing(y,x)-bearing(y,z)+180)/180*pi
     } else {
         v <- c(y[1]-x[1],y[2]-x[2])
         w <- c(z[1]-y[1],z[2]-y[2])
